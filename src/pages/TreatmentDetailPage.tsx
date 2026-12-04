@@ -150,11 +150,25 @@ export const TreatmentDetailPage: React.FC = () => {
     });
   };
 
+  const landingCopy = treatment.slug === 'extracao-regeneradora-peptideos'
+    ? {
+        title: 'Limpeza de Pele Profunda com Peptídeos',
+        subtitle: 'Extração regeneradora facial na Água Branca, São Paulo',
+        summary: 'Limpeza de pele com extração de cravos e impurezas, seguida da aplicação de peptídeos. A equipe avalia sua pele e orienta os cuidados para o seu caso.',
+      }
+    : treatment.slug === 'gordura-localizada-contorno'
+      ? {
+          title: 'Tratamento para Gordura Localizada',
+          subtitle: 'Avaliação corporal na Água Branca, São Paulo',
+          summary: 'Conheça o protocolo da Nidô para gordura localizada no abdômen, flancos e culotes. Na avaliação presencial, a equipe explica quais opções podem ser indicadas para você.',
+        }
+      : undefined;
+
   return (
     <div className="pt-24 pb-20 bg-[#F7F2EB] min-h-screen">
       <SEOHead
-        title={`${treatment.name} em São Paulo | Clínica Nidô`}
-        description={`${treatment.summary} Atendimento na Água Branca, São Paulo. Dra. Brenda Niyama.`}
+        title={`${landingCopy?.title ?? treatment.name} em São Paulo | Clínica Nidô`}
+        description={`${landingCopy?.summary ?? treatment.summary} Atendimento na Água Branca, São Paulo. Dra. Brenda Niyama.`}
         canonicalPath={`/tratamentos/${treatment.slug}`}
         image={treatment.heroImage}
         type="article"
@@ -246,15 +260,15 @@ export const TreatmentDetailPage: React.FC = () => {
               </div>
 
               <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl text-[#241E1B] font-semibold leading-tight">
-                {treatment.name}
+                {landingCopy?.title ?? treatment.name}
               </h1>
 
               <p className="text-sm uppercase tracking-wider text-[#8C7359] font-medium">
-                {treatment.subtitle}
+                {landingCopy?.subtitle ?? treatment.subtitle}
               </p>
 
               <p className="text-base sm:text-lg text-[#5C4B44] font-normal leading-relaxed">
-                {treatment.summary}
+                {landingCopy?.summary ?? treatment.summary}
               </p>
 
               {/* Immediate WhatsApp CTA above fold */}
@@ -264,7 +278,7 @@ export const TreatmentDetailPage: React.FC = () => {
                   className="inline-flex items-center justify-center gap-2 bg-[#44342E] hover:bg-[#5A453D] text-[#FFFFFF] font-semibold text-xs uppercase tracking-wider px-7 py-3.5 rounded-full transition-colors cursor-pointer shadow-xs active:scale-98"
                 >
                   <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                  <span>Quero saber mais sobre {treatment.name}</span>
+                  <span>{landingCopy ? 'Agendar avaliação pelo WhatsApp' : `Quero saber mais sobre ${treatment.name}`}</span>
                 </button>
 
                 <Link
