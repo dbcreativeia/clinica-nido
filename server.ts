@@ -549,6 +549,8 @@ async function startServer() {
     notes?: string;
     metaLeadSent?: boolean;
     metaLeadSentAt?: string;
+    googleQualifiedAt?: string;
+    googleEligible?: boolean;
     city?: string;
     state?: string;
     neighborhood?: string;
@@ -984,6 +986,7 @@ async function startServer() {
       const state = (r.state && r.state !== 'Não informada') ? r.state : (normLoc.state !== 'Não informada' ? normLoc.state : (locContext.state && locContext.state !== 'Não informada' ? locContext.state : 'Não informada'));
       const displayAddress = locContext.displayAddress || (neighborhood !== 'Não informada' && city !== 'Não informada' ? `${neighborhood}, ${city} - ${state}` : undefined);
 
+      const rawAttr = r.attribution_context ? parseContext(r.attribution_context) : null;
       const parsedLead: StoredLead = {
         id: r.id,
         name: r.name,
@@ -1012,7 +1015,7 @@ async function startServer() {
         road: locContext.road,
         houseNumber: locContext.houseNumber,
         displayAddress,
-        attribution: normalizeAttribution(r.attribution_context ? parseContext(r.attribution_context) : {
+        attribution: normalizeAttribution(rawAttr || {
           campaign:r.traffic_campaign,source:r.traffic_source,medium:r.traffic_medium,content:r.traffic_content,term:r.traffic_term,
           campaignId:/^\d+$/.test(r.traffic_campaign||'') ? r.traffic_campaign : '',
           adSet:/^\d+$/.test(r.traffic_term||'') ? '' : r.traffic_term,
@@ -1027,6 +1030,8 @@ async function startServer() {
         notes: r.notes || '',
         metaLeadSent: Boolean(r.meta_lead_sent),
         metaLeadSentAt: r.meta_lead_sent_at ? new Date(r.meta_lead_sent_at).toISOString() : undefined,
+        googleQualifiedAt: r.google_qualified_at ? String(r.google_qualified_at) : undefined,
+        googleEligible: Boolean(rawAttr?.google?.gclid),
         kommoLeadId: r.kommo_lead_id,
         kommoStatusId: r.kommo_status_id,
         kommoUpdatedAt: Number(r.kommo_updated_at) || 0,
@@ -1478,7 +1483,10 @@ async function startServer() {
           currentLeads[existingIdx].updatedAt = new Date().toISOString();
           const entry = currentLeads[existingIdx];
           await updateLeadFields(entry.id, {status:entry.status,serviceInterest:entry.serviceInterest,notes:entry.notes});
-          if(isQualified && syncToAds && (await enqueueQualifiedMeta(entry.id))?.status==='queued')adsSyncedCount++;
+          if(isQualified && syncToAds) {
+            if((await enqueueQualifiedMeta(entry.id))?.status==='queued')adsSyncedCount++;
+            await enqueueQualifiedGoogle(entry.id);
+          }
         } else {
           // Add new lead
           const newLead: StoredLead = {
@@ -1559,6 +1567,17 @@ async function startServer() {
       const metaDelivery=await enqueueQualifiedMeta(id);
       const googleDelivery=await enqueueQualifiedGoogle(id);
       void crmMetaQueue?.flush().catch(()=>{});
+      const pool = requireLeadDatabase();
+      if (pool) {
+        try {
+          const [refreshed] = await pool.query<any[]>('SELECT google_qualified_at, meta_lead_sent, meta_lead_sent_at FROM nido_leads WHERE id=? AND deleted_at IS NULL', [id]);
+          if (refreshed[0]) {
+            if (refreshed[0].google_qualified_at) leads[index].googleQualifiedAt = String(refreshed[0].google_qualified_at);
+            leads[index].metaLeadSent = Boolean(refreshed[0].meta_lead_sent);
+            leads[index].metaLeadSentAt = refreshed[0].meta_lead_sent_at ? new Date(refreshed[0].meta_lead_sent_at).toISOString() : leads[index].metaLeadSentAt;
+          }
+        } catch {}
+      }
       return res.json({ success: true, lead: leads[index],metaDelivery,googleDelivery });
     } catch (err: unknown) {
       console.error('[Update Lead Error]', err);

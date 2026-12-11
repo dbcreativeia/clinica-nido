@@ -225,6 +225,8 @@ export interface StoredLead {
   notes?: string;
   metaLeadSent?: boolean;
   metaLeadSentAt?: string;
+  googleQualifiedAt?: string;
+  googleEligible?: boolean;
   city?: string;
   state?: string;
   neighborhood?: string;
@@ -1992,7 +1994,33 @@ export const AdminCRMPage: React.FC = () => {
               </div>
             ) : (
               <div className="p-3 rounded-xl bg-[#FAF6F0] border border-[#E5DAD0] text-xs text-[#66534B] flex items-center justify-between">
-                <span>O evento de Lead será enviado à Meta assim que for marcado como <strong>Avaliação Agendada</strong> ou <strong>Convertido</strong>.</span>
+                <span>O evento de Lead será enviado à Meta assim que for marcado como <strong>Agendado</strong>, <strong>Compareceu</strong> ou <strong>Convertido</strong> (para contatos com consentimento de publicidade).</span>
+              </div>
+            )}
+
+            {/* Google Ads Offline Qualification Status Card */}
+            {selectedLead.googleQualifiedAt ? (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="text-xs">
+                  <span className="font-bold text-emerald-900 block">
+                    Conversão Qualificada para o Google Ads
+                  </span>
+                  <p className="text-emerald-800 mt-0.5">
+                    Este contato foi qualificado no CRM e está preparado no feed off-line do Google Ads (<strong>NIDÔ | Lead qualificado | CRM</strong>).
+                  </p>
+                  <span className="text-[10px] font-mono text-emerald-700 block mt-1">
+                    Data de qualificação: {new Date(selectedLead.googleQualifiedAt.replace(' ', 'T')).toLocaleString('pt-BR')}
+                  </span>
+                </div>
+              </div>
+            ) : selectedLead.googleEligible ? (
+              <div className="p-3 rounded-xl bg-[#FAF6F0] border border-[#E5DAD0] text-xs text-[#66534B] flex items-center justify-between">
+                <span>A conversão do Google Ads (<strong>NIDÔ | Lead qualificado | CRM</strong>) será preparada no feed assim que for marcado como <strong>Agendado</strong>, <strong>Compareceu</strong> ou <strong>Convertido</strong>.</span>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-[#FAF6F0] border border-[#E5DAD0] text-xs text-[#66534B] flex items-center justify-between">
+                <span>Google Ads: este contato não possui clique elegível do Google Ads (GCLID + consentimento de publicidade) para exportação no feed off-line.</span>
               </div>
             )}
 
